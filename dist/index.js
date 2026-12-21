@@ -4449,11 +4449,9 @@ function deploy(azPath, command, maskedOutputs, failOnStdErr) {
             throw new Error("Deployment process failed as some lines were written to stderr");
         }
         core.info("Parsing outputs...");
-        // getDeploymentResult handles the secret masking
-        const result = (0, utils_1.getDeploymentResult)(stdOut, maskedOutputs);
-        // print stdOut only after secret masking
-        core.debug(stdOut);
-        return result;
+        // getDeploymentResult handles the secret masking. stdOut is not logged: masks only match raw values,
+        // and secret strings appear JSON-escaped in stdOut.
+        return (0, utils_1.getDeploymentResult)(stdOut, maskedOutputs);
     });
 }
 function validate(azPath, command, failOnNonZeroExit) {
@@ -4520,33 +4518,19 @@ function getDeploymentResult(commandOutput, maskedOutputs) {
         outputs,
     };
 }
-// The runner masks exact substrings, so secrets must be registered in the forms later steps print:
-// each raw string (and each of its lines), plus the JSON-escaped form that appears in az output.
-function registerSecretValue(value, isNested = false) {
+// The runner masks exact substrings, so each string leaf is registered in its raw form, along with each of its lines.
+function registerSecretValue(value) {
     if (typeof value === "string") {
-        registerSecretString(value);
+        for (const secret of new Set([value, ...value.split(/\r?\n/)])) {
+            if (secret.trim().length > 0) {
+                (0, core_1.setSecret)(secret);
+            }
+        }
         return;
     }
     if (value !== null && typeof value === "object") {
         for (const item of Object.values(value)) {
-            registerSecretValue(item, true);
-        }
-        registerSecretString(JSON.stringify(value));
-        return;
-    }
-    // Nested numbers and booleans are not masked on their own, as that would hide unrelated log text.
-    if (!isNested && typeof value === "number") {
-        registerSecretString(String(value));
-    }
-}
-function registerSecretString(value) {
-    const forms = new Set([value, JSON.stringify(value).slice(1, -1)]);
-    for (const line of value.split(/\r?\n/)) {
-        forms.add(line);
-    }
-    for (const form of forms) {
-        if (form.trim().length > 0) {
-            (0, core_1.setSecret)(form);
+            registerSecretValue(item);
         }
     }
 }

@@ -53,16 +53,13 @@ describe("getDeploymentResult", () => {
 
     expect(maskLog("host=db.internal key=synthetic-key-1")).toBe("host=*** key=***");
     expect(maskLog(JSON.stringify(value))).not.toMatch(/db\.internal|synthetic-key-1/);
-    expect(coreMock.setSecret).not.toHaveBeenCalledWith("42");
-    expect(coreMock.setSecret).not.toHaveBeenCalledWith("true");
+    expect(coreMock.setSecret.mock.calls).toEqual([["db.internal"], ["synthetic-key-1"]]);
   });
 
-  it("masks the JSON-escaped form of a string printed in the az output", () => {
-    const stdOut = deploymentOutput({ connection: 'Server=db;Password="p@ss\\word"' });
+  it("does not mask number outputs", () => {
+    getDeploymentResult(deploymentOutput({ port: 8080 }), ["port"]);
 
-    getDeploymentResult(stdOut, ["connection"]);
-
-    expect(maskLog(stdOut)).not.toContain("p@ss");
+    expect(coreMock.setSecret).not.toHaveBeenCalled();
   });
 
   it("does not register outputs that are not listed", () => {

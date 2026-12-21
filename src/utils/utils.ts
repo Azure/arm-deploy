@@ -40,38 +40,20 @@ export function getDeploymentResult(commandOutput: string, maskedOutputs: string
   };
 }
 
-// The runner masks exact substrings, so secrets must be registered in the forms later steps print:
-// each raw string (and each of its lines), plus the JSON-escaped form that appears in az output.
-export function registerSecretValue(value: unknown, isNested = false) {
+// The runner masks exact substrings, so each string leaf is registered in its raw form, along with each of its lines.
+export function registerSecretValue(value: unknown) {
   if (typeof value === "string") {
-    registerSecretString(value);
+    for (const secret of new Set([value, ...value.split(/\r?\n/)])) {
+      if (secret.trim().length > 0) {
+        setSecret(secret);
+      }
+    }
     return;
   }
 
   if (value !== null && typeof value === "object") {
     for (const item of Object.values(value)) {
-      registerSecretValue(item, true);
-    }
-
-    registerSecretString(JSON.stringify(value));
-    return;
-  }
-
-  // Nested numbers and booleans are not masked on their own, as that would hide unrelated log text.
-  if (!isNested && typeof value === "number") {
-    registerSecretString(String(value));
-  }
-}
-
-function registerSecretString(value: string) {
-  const forms = new Set<string>([value, JSON.stringify(value).slice(1, -1)]);
-  for (const line of value.split(/\r?\n/)) {
-    forms.add(line);
-  }
-
-  for (const form of forms) {
-    if (form.trim().length > 0) {
-      setSecret(form);
+      registerSecretValue(item);
     }
   }
 }
