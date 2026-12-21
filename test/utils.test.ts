@@ -13,10 +13,15 @@ function deploymentOutput(outputs: Record<string, unknown>) {
   return JSON.stringify(result, null, 2);
 }
 
-// Mirrors the runner: each registered value is replaced wherever it occurs in a log line.
+// Mirrors the runner: each registered value and each of its lines is replaced wherever it occurs in a log line.
 function maskLog(text: string) {
-  const secrets: string[] = coreMock.setSecret.mock.calls.map(([value]) => value);
-  return secrets
+  const secrets = new Set<string>();
+  for (const [value] of coreMock.setSecret.mock.calls as [string][]) {
+    secrets.add(value);
+    value.split(/[\r\n]+/).map(line => line.trim()).filter(Boolean).forEach(line => secrets.add(line));
+  }
+
+  return [...secrets]
     .sort((a, b) => b.length - a.length)
     .reduce((masked, secret) => masked.split(secret).join("***"), text);
 }
@@ -41,6 +46,7 @@ describe("getDeploymentResult", () => {
 
     getDeploymentResult(stdOut, ["cert"]);
 
+    expect(coreMock.setSecret.mock.calls).toEqual([["line-one-secret\nline-two-secret"]]);
     expect(maskLog("first=line-one-secret second=line-two-secret")).toBe("first=*** second=***");
     expect(maskLog(stdOut)).not.toMatch(/line-(one|two)-secret/);
   });

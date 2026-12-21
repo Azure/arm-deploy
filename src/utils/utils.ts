@@ -40,13 +40,12 @@ export function getDeploymentResult(commandOutput: string, maskedOutputs: string
   };
 }
 
-// The runner masks exact substrings, so each string leaf is registered in its raw form, along with each of its lines.
+// The runner masks exact substrings, so each string leaf is registered in its raw form.
+// The runner also masks each line of a multiline value.
 export function registerSecretValue(value: unknown) {
   if (typeof value === "string") {
-    for (const secret of new Set([value, ...value.split(/\r?\n/)])) {
-      if (secret.trim().length > 0) {
-        setSecret(secret);
-      }
+    if (value.trim().length > 0) {
+      setSecret(value);
     }
     return;
   }
