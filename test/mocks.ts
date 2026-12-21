@@ -11,6 +11,7 @@ export const coreMock = {
   warning: jest.fn(),
   info: jest.fn(),
   debug: jest.fn(),
+  setSecret: jest.fn(),
 };
 
 export function mockInputs(options: Options) {

@@ -4494,6 +4494,7 @@ function callAzCli(azPath, command, options) {
 // Licensed under the MIT License.
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.getDeploymentResult = getDeploymentResult;
+exports.registerSecretValue = registerSecretValue;
 exports.joinCliArguments = joinCliArguments;
 const core_1 = __nccwpck_require__(2186);
 function getDeploymentResult(commandOutput, maskedOutputs) {
@@ -4505,18 +4506,49 @@ function getDeploymentResult(commandOutput, maskedOutputs) {
         for (const key in parsed.properties.outputs) {
             const maskedValue = parsed.properties.outputs[key].value;
             if (maskedOutputs && maskedOutputs.some(maskedKey => maskedKey === key)) {
-                (0, core_1.setSecret)(JSON.stringify(maskedValue));
+                registerSecretValue(maskedValue);
                 (0, core_1.debug)("registered output value as secret for key: " + key);
             }
             outputs[key] = maskedValue;
         }
     }
     catch (err) {
-        console.error(commandOutput);
+        // The raw output can contain secret values that have not been masked yet, so it must not be logged.
+        (0, core_1.error)("Failed to parse the deployment result. Deployment outputs were not set.");
     }
     return {
         outputs,
     };
+}
+// The runner masks exact substrings, so secrets must be registered in the forms later steps print:
+// each raw string (and each of its lines), plus the JSON-escaped form that appears in az output.
+function registerSecretValue(value, isNested = false) {
+    if (typeof value === "string") {
+        registerSecretString(value);
+        return;
+    }
+    if (value !== null && typeof value === "object") {
+        for (const item of Object.values(value)) {
+            registerSecretValue(item, true);
+        }
+        registerSecretString(JSON.stringify(value));
+        return;
+    }
+    // Nested numbers and booleans are not masked on their own, as that would hide unrelated log text.
+    if (!isNested && typeof value === "number") {
+        registerSecretString(String(value));
+    }
+}
+function registerSecretString(value) {
+    const forms = new Set([value, JSON.stringify(value).slice(1, -1)]);
+    for (const line of value.split(/\r?\n/)) {
+        forms.add(line);
+    }
+    for (const form of forms) {
+        if (form.trim().length > 0) {
+            (0, core_1.setSecret)(form);
+        }
+    }
 }
 function joinCliArguments(...args) {
     return args.filter(Boolean).join(" ");
