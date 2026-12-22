@@ -4449,11 +4449,9 @@ function deploy(azPath, command, maskedOutputs, failOnStdErr) {
             throw new Error("Deployment process failed as some lines were written to stderr");
         }
         core.info("Parsing outputs...");
-        // getDeploymentResult handles the secret masking
-        const result = (0, utils_1.getDeploymentResult)(stdOut, maskedOutputs);
-        // print stdOut only after secret masking
-        core.debug(stdOut);
-        return result;
+        // getDeploymentResult handles the secret masking. stdOut is not logged: masks only match raw values,
+        // and secret strings appear JSON-escaped in stdOut.
+        return (0, utils_1.getDeploymentResult)(stdOut, maskedOutputs);
     });
 }
 function validate(azPath, command, failOnNonZeroExit) {
@@ -4494,6 +4492,7 @@ function callAzCli(azPath, command, options) {
 // Licensed under the MIT License.
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.getDeploymentResult = getDeploymentResult;
+exports.registerSecretValue = registerSecretValue;
 exports.joinCliArguments = joinCliArguments;
 const core_1 = __nccwpck_require__(2186);
 function getDeploymentResult(commandOutput, maskedOutputs) {
@@ -4505,18 +4504,34 @@ function getDeploymentResult(commandOutput, maskedOutputs) {
         for (const key in parsed.properties.outputs) {
             const maskedValue = parsed.properties.outputs[key].value;
             if (maskedOutputs && maskedOutputs.some(maskedKey => maskedKey === key)) {
-                (0, core_1.setSecret)(JSON.stringify(maskedValue));
+                registerSecretValue(maskedValue);
                 (0, core_1.debug)("registered output value as secret for key: " + key);
             }
             outputs[key] = maskedValue;
         }
     }
     catch (err) {
-        console.error(commandOutput);
+        // The raw output can contain secret values that have not been masked yet, so it must not be logged.
+        (0, core_1.error)("Failed to parse the deployment result. Deployment outputs were not set.");
     }
     return {
         outputs,
     };
+}
+// The runner masks exact substrings, so each string leaf is registered in its raw form.
+// The runner also masks each line of a multiline value.
+function registerSecretValue(value) {
+    if (typeof value === "string") {
+        if (value.trim().length > 0) {
+            (0, core_1.setSecret)(value);
+        }
+        return;
+    }
+    if (value !== null && typeof value === "object") {
+        for (const item of Object.values(value)) {
+            registerSecretValue(item);
+        }
+    }
 }
 function joinCliArguments(...args) {
     return args.filter(Boolean).join(" ");

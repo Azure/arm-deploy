@@ -73,11 +73,9 @@ async function deploy(azPath: string, command: string, maskedOutputs: string[]|u
   }
 
   core.info("Parsing outputs...");
-  // getDeploymentResult handles the secret masking
-  const result = getDeploymentResult(stdOut, maskedOutputs);
-  // print stdOut only after secret masking
-  core.debug(stdOut);
-  return result
+  // getDeploymentResult handles the secret masking. stdOut is not logged: masks only match raw values,
+  // and secret strings appear JSON-escaped in stdOut.
+  return getDeploymentResult(stdOut, maskedOutputs);
 }
 
 async function validate(
