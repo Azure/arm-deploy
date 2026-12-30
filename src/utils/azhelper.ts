@@ -21,7 +21,7 @@ export async function getAzCliHelper() {
 }
 
 async function setSubscriptionContext(azPath: string, subscriptionId: string) {
-  await callAzCli(azPath, `account set --subscription ${subscriptionId}`, {
+  await callAzCli(azPath, ["account", "set", "--subscription", subscriptionId], {
     silent: true,
   });
 }
@@ -29,14 +29,19 @@ async function setSubscriptionContext(azPath: string, subscriptionId: string) {
 async function resourceGroupExists(azPath: string, resourceGroupName: string) {
   const exitCode = await callAzCli(
     azPath,
-    `group show --resource-group ${resourceGroupName}`,
+    ["group", "show", "--resource-group", resourceGroupName],
     { silent: true, ignoreReturnCode: true },
   );
 
   return exitCode === 0;
 }
 
-async function deploy(azPath: string, command: string, maskedOutputs: string[]|undefined, failOnStdErr: boolean) {
+async function deploy(
+  azPath: string,
+  args: string[],
+  maskedOutputs: string[] | undefined,
+  failOnStdErr: boolean,
+) {
   let hasStdErr = false;
   let stdOut = "";
   const options: ExecOptions = {
@@ -60,7 +65,7 @@ async function deploy(azPath: string, command: string, maskedOutputs: string[]|u
     },
   };
 
-  const exitCode = await callAzCli(azPath, command, options);
+  const exitCode = await callAzCli(azPath, args, options);
 
   if (exitCode != 0) {
     throw new Error("Deployment failed.");
@@ -80,7 +85,7 @@ async function deploy(azPath: string, command: string, maskedOutputs: string[]|u
 
 async function validate(
   azPath: string,
-  command: string,
+  args: string[],
   failOnNonZeroExit: boolean,
 ) {
   const options: ExecOptions = {
@@ -93,7 +98,7 @@ async function validate(
     },
   };
 
-  const exitCode = await callAzCli(azPath, command, options);
+  const exitCode = await callAzCli(azPath, args, options);
 
   if (failOnNonZeroExit && exitCode != 0) {
     throw new Error("Template validation failed.");
@@ -102,10 +107,24 @@ async function validate(
   }
 }
 
+function hasControlCharacters(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
 async function callAzCli(
   azPath: string,
-  command: string,
+  args: string[],
   options: ExecOptions,
 ) {
-  return await exec(`"${azPath}" ${command}`, [], options);
+  if (args.some(hasControlCharacters)) {
+    throw new Error("Invalid control character in Azure CLI arguments.");
+  }
+  const executable = /\s/.test(azPath) ? `"${azPath}"` : azPath;
+  return await exec(executable, args, options);
 }

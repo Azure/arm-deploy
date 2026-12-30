@@ -1,7 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 import * as core from "@actions/core";
-import { DeploymentResult, joinCliArguments } from "../utils/utils";
+import { DeploymentResult, splitCliArguments } from "../utils/utils";
 import { AzCliHelper } from "../utils/azhelper";
 
 export async function deployTenantScope(
@@ -27,26 +27,32 @@ export async function deployTenantScope(
     );
   }
   // create the parameter list
-  const validateParameters = joinCliArguments(
-    region ? `--location "${region}"` : undefined,
-    template
-      ? template.startsWith("http")
-        ? `--template-uri ${template}`
-        : `--template-file ${template}`
-      : undefined,
-    deploymentName ? `--name "${deploymentName}"` : undefined,
-    parameters ? `--parameters ${parameters}` : undefined,
-  );
+  const validateParameters: string[] = ["--location", region];
+  if (template) {
+    validateParameters.push(
+      template.startsWith("http") ? "--template-uri" : "--template-file",
+      template,
+    );
+  }
+  if (deploymentName) {
+    validateParameters.push("--name", deploymentName);
+  }
+  if (parameters) {
+    const parsedParameters = splitCliArguments(parameters);
+    if (parsedParameters.length > 0) {
+      validateParameters.push("--parameters", ...parsedParameters);
+    }
+  }
 
-  let azDeployParameters = validateParameters;
+  const azDeployParameters = [...validateParameters];
   if (additionalArguments) {
-    azDeployParameters += ` ${additionalArguments}`;
+    azDeployParameters.push(...splitCliArguments(additionalArguments));
   }
 
   // validate the deployment
   core.info("Validating template...");
   await azCli.validate(
-    `deployment tenant validate ${validateParameters} -o json`,
+    ["deployment", "tenant", "validate", ...validateParameters, "-o", "json"],
     deploymentMode === "validate",
   );
 
@@ -54,7 +60,7 @@ export async function deployTenantScope(
     // execute the deployment
     core.info("Creating deployment...");
     return await azCli.deploy(
-      `deployment tenant create ${azDeployParameters} -o json`,
+      ["deployment", "tenant", "create", ...azDeployParameters, "-o", "json"],
       maskedOutputs,
       failOnStdErr,
     );
