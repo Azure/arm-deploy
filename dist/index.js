@@ -3919,7 +3919,7 @@ exports["default"] = _default;
 
 /***/ }),
 
-/***/ 669:
+/***/ 1337:
 /***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
 
 "use strict";
@@ -3961,7 +3961,7 @@ exports.deployManagementGroupScope = deployManagementGroupScope;
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 const core = __importStar(__nccwpck_require__(2186));
-const utils_1 = __nccwpck_require__(239);
+const utils_1 = __nccwpck_require__(5712);
 function deployManagementGroupScope(azCli, region, template, deploymentMode, deploymentName, parameters, managementGroupId, failOnStdErr, maskedOutputs, additionalArguments) {
     return __awaiter(this, void 0, void 0, function* () {
         // Check if region is set
@@ -3973,32 +3973,41 @@ function deployManagementGroupScope(azCli, region, template, deploymentMode, dep
             core.warning("This deployment mode is not supported for management group scoped deployments, this parameter will be ignored!");
         }
         // create the parameter list
-        const validateParameters = (0, utils_1.joinCliArguments)(region ? `--location "${region}"` : undefined, template
-            ? template.startsWith("http")
-                ? `--template-uri ${template}`
-                : `--template-file ${template}`
-            : undefined, managementGroupId
-            ? `--management-group-id "${managementGroupId}"`
-            : undefined, deploymentName ? `--name "${deploymentName}"` : undefined, parameters ? `--parameters ${parameters}` : undefined);
-        let azDeployParameters = validateParameters;
+        const validateParameters = ["--location", region];
+        if (template) {
+            validateParameters.push(template.startsWith("http") ? "--template-uri" : "--template-file", template);
+        }
+        if (managementGroupId) {
+            validateParameters.push("--management-group-id", managementGroupId);
+        }
+        if (deploymentName) {
+            validateParameters.push("--name", deploymentName);
+        }
+        if (parameters) {
+            const parsedParameters = (0, utils_1.splitCliArguments)(parameters);
+            if (parsedParameters.length > 0) {
+                validateParameters.push("--parameters", ...parsedParameters);
+            }
+        }
+        const azDeployParameters = [...validateParameters];
         if (additionalArguments) {
-            azDeployParameters += ` ${additionalArguments}`;
+            azDeployParameters.push(...(0, utils_1.splitCliArguments)(additionalArguments));
         }
         // validate the deployment
         core.info("Validating template...");
-        yield azCli.validate(`deployment mg validate ${validateParameters} -o json`, deploymentMode === "validate");
+        yield azCli.validate(["deployment", "mg", "validate", ...validateParameters, "-o", "json"], deploymentMode === "validate");
         if (deploymentMode != "validate") {
             // execute the deployment
             core.info("Creating deployment...");
-            return yield azCli.deploy(`deployment mg create ${azDeployParameters} -o json`, maskedOutputs, failOnStdErr);
+            return yield azCli.deploy(["deployment", "mg", "create", ...azDeployParameters, "-o", "json"], maskedOutputs, failOnStdErr);
         }
     });
 }
-
+//# sourceMappingURL=scope_managementgroup.js.map
 
 /***/ }),
 
-/***/ 6887:
+/***/ 7539:
 /***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
 
 "use strict";
@@ -4040,7 +4049,7 @@ exports.deployResourceGroupScope = deployResourceGroupScope;
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 const core = __importStar(__nccwpck_require__(2186));
-const utils_1 = __nccwpck_require__(239);
+const utils_1 = __nccwpck_require__(5712);
 function deployResourceGroupScope(azCli, resourceGroupName, template, deploymentMode, deploymentName, parameters, failOnStdErr, maskedOutputs, additionalArguments) {
     return __awaiter(this, void 0, void 0, function* () {
         // Check if resourceGroupName is set
@@ -4053,32 +4062,41 @@ function deployResourceGroupScope(azCli, resourceGroupName, template, deployment
             throw Error(`Resource Group ${resourceGroupName} could not be found.`);
         }
         // create the parameter list
-        const validateParameters = (0, utils_1.joinCliArguments)(resourceGroupName ? `--resource-group ${resourceGroupName}` : undefined, template
-            ? template.startsWith("http")
-                ? `--template-uri ${template}`
-                : `--template-file ${template}`
-            : undefined, deploymentMode && deploymentMode != "validate"
-            ? `--mode ${deploymentMode}`
-            : "--mode Incremental", deploymentName ? `--name "${deploymentName}"` : undefined, parameters ? `--parameters ${parameters}` : undefined);
-        let azDeployParameters = validateParameters;
+        const validateParameters = ["--resource-group", resourceGroupName];
+        if (template) {
+            validateParameters.push(template.startsWith("http") ? "--template-uri" : "--template-file", template);
+        }
+        validateParameters.push("--mode", deploymentMode && deploymentMode != "validate"
+            ? deploymentMode
+            : "Incremental");
+        if (deploymentName) {
+            validateParameters.push("--name", deploymentName);
+        }
+        if (parameters) {
+            const parsedParameters = (0, utils_1.splitCliArguments)(parameters);
+            if (parsedParameters.length > 0) {
+                validateParameters.push("--parameters", ...parsedParameters);
+            }
+        }
+        const azDeployParameters = [...validateParameters];
         if (additionalArguments) {
-            azDeployParameters += ` ${additionalArguments}`;
+            azDeployParameters.push(...(0, utils_1.splitCliArguments)(additionalArguments));
         }
         // validate the deployment
         core.info("Validating template...");
-        yield azCli.validate(`deployment group validate ${validateParameters} -o json`, deploymentMode === "validate");
+        yield azCli.validate(["deployment", "group", "validate", ...validateParameters, "-o", "json"], deploymentMode === "validate");
         if (deploymentMode != "validate") {
             // execute the deployment
             core.info("Creating deployment...");
-            return yield azCli.deploy(`deployment group create ${azDeployParameters} -o json`, maskedOutputs, failOnStdErr);
+            return yield azCli.deploy(["deployment", "group", "create", ...azDeployParameters, "-o", "json"], maskedOutputs, failOnStdErr);
         }
     });
 }
-
+//# sourceMappingURL=scope_resourcegroup.js.map
 
 /***/ }),
 
-/***/ 8201:
+/***/ 2979:
 /***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
 
 "use strict";
@@ -4120,7 +4138,7 @@ exports.deploySubscriptionScope = deploySubscriptionScope;
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 const core = __importStar(__nccwpck_require__(2186));
-const utils_1 = __nccwpck_require__(239);
+const utils_1 = __nccwpck_require__(5712);
 function deploySubscriptionScope(azCli, region, template, deploymentMode, deploymentName, parameters, failOnStdErr, maskedOutputs, additionalArguments) {
     return __awaiter(this, void 0, void 0, function* () {
         // Check if region is set
@@ -4132,30 +4150,38 @@ function deploySubscriptionScope(azCli, region, template, deploymentMode, deploy
             core.warning("This deployment mode is not supported for subscription scoped deployments, this parameter will be ignored!");
         }
         // create the parameter list
-        const validateParameters = (0, utils_1.joinCliArguments)(region ? `--location "${region}"` : undefined, template
-            ? template.startsWith("http")
-                ? `--template-uri ${template}`
-                : `--template-file ${template}`
-            : undefined, deploymentName ? `--name "${deploymentName}"` : undefined, parameters ? `--parameters ${parameters}` : undefined);
-        let azDeployParameters = validateParameters;
+        const validateParameters = ["--location", region];
+        if (template) {
+            validateParameters.push(template.startsWith("http") ? "--template-uri" : "--template-file", template);
+        }
+        if (deploymentName) {
+            validateParameters.push("--name", deploymentName);
+        }
+        if (parameters) {
+            const parsedParameters = (0, utils_1.splitCliArguments)(parameters);
+            if (parsedParameters.length > 0) {
+                validateParameters.push("--parameters", ...parsedParameters);
+            }
+        }
+        const azDeployParameters = [...validateParameters];
         if (additionalArguments) {
-            azDeployParameters += ` ${additionalArguments}`;
+            azDeployParameters.push(...(0, utils_1.splitCliArguments)(additionalArguments));
         }
         // validate the deployment
         core.info("Validating template...");
-        yield azCli.validate(`deployment sub validate ${validateParameters} -o json`, deploymentMode === "validate");
+        yield azCli.validate(["deployment", "sub", "validate", ...validateParameters, "-o", "json"], deploymentMode === "validate");
         if (deploymentMode != "validate") {
             // execute the deployment
             core.info("Creating deployment...");
-            return yield azCli.deploy(`deployment sub create ${azDeployParameters} -o json`, maskedOutputs, failOnStdErr);
+            return yield azCli.deploy(["deployment", "sub", "create", ...azDeployParameters, "-o", "json"], maskedOutputs, failOnStdErr);
         }
     });
 }
-
+//# sourceMappingURL=scope_subscription.js.map
 
 /***/ }),
 
-/***/ 1368:
+/***/ 5296:
 /***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
 
 "use strict";
@@ -4197,7 +4223,7 @@ exports.deployTenantScope = deployTenantScope;
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 const core = __importStar(__nccwpck_require__(2186));
-const utils_1 = __nccwpck_require__(239);
+const utils_1 = __nccwpck_require__(5712);
 function deployTenantScope(azCli, region, template, deploymentMode, deploymentName, parameters, failOnStdErr, maskedOutputs, additionalArguments) {
     return __awaiter(this, void 0, void 0, function* () {
         // Check if region is set
@@ -4209,30 +4235,38 @@ function deployTenantScope(azCli, region, template, deploymentMode, deploymentNa
             core.warning("This deployment mode is not supported for tenant scoped deployments, this parameter will be ignored!");
         }
         // create the parameter list
-        const validateParameters = (0, utils_1.joinCliArguments)(region ? `--location "${region}"` : undefined, template
-            ? template.startsWith("http")
-                ? `--template-uri ${template}`
-                : `--template-file ${template}`
-            : undefined, deploymentName ? `--name "${deploymentName}"` : undefined, parameters ? `--parameters ${parameters}` : undefined);
-        let azDeployParameters = validateParameters;
+        const validateParameters = ["--location", region];
+        if (template) {
+            validateParameters.push(template.startsWith("http") ? "--template-uri" : "--template-file", template);
+        }
+        if (deploymentName) {
+            validateParameters.push("--name", deploymentName);
+        }
+        if (parameters) {
+            const parsedParameters = (0, utils_1.splitCliArguments)(parameters);
+            if (parsedParameters.length > 0) {
+                validateParameters.push("--parameters", ...parsedParameters);
+            }
+        }
+        const azDeployParameters = [...validateParameters];
         if (additionalArguments) {
-            azDeployParameters += ` ${additionalArguments}`;
+            azDeployParameters.push(...(0, utils_1.splitCliArguments)(additionalArguments));
         }
         // validate the deployment
         core.info("Validating template...");
-        yield azCli.validate(`deployment tenant validate ${validateParameters} -o json`, deploymentMode === "validate");
+        yield azCli.validate(["deployment", "tenant", "validate", ...validateParameters, "-o", "json"], deploymentMode === "validate");
         if (deploymentMode != "validate") {
             // execute the deployment
             core.info("Creating deployment...");
-            return yield azCli.deploy(`deployment tenant create ${azDeployParameters} -o json`, maskedOutputs, failOnStdErr);
+            return yield azCli.deploy(["deployment", "tenant", "create", ...azDeployParameters, "-o", "json"], maskedOutputs, failOnStdErr);
         }
     });
 }
-
+//# sourceMappingURL=scope_tenant.js.map
 
 /***/ }),
 
-/***/ 399:
+/***/ 1713:
 /***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
 
 "use strict";
@@ -4252,11 +4286,11 @@ exports.main = main;
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 const core_1 = __nccwpck_require__(2186);
-const scope_resourcegroup_1 = __nccwpck_require__(6887);
-const scope_tenant_1 = __nccwpck_require__(1368);
-const scope_managementgroup_1 = __nccwpck_require__(669);
-const scope_subscription_1 = __nccwpck_require__(8201);
-const azhelper_1 = __nccwpck_require__(7664);
+const scope_resourcegroup_1 = __nccwpck_require__(7539);
+const scope_tenant_1 = __nccwpck_require__(5296);
+const scope_managementgroup_1 = __nccwpck_require__(1337);
+const scope_subscription_1 = __nccwpck_require__(2979);
+const azhelper_1 = __nccwpck_require__(3673);
 function populateOptions() {
     return __awaiter(this, void 0, void 0, function* () {
         const scope = (0, core_1.getInput)("scope") || "resourcegroup";
@@ -4338,11 +4372,11 @@ function main() {
         }
     });
 }
-
+//# sourceMappingURL=main.js.map
 
 /***/ }),
 
-/***/ 7664:
+/***/ 3673:
 /***/ (function(__unused_webpack_module, exports, __nccwpck_require__) {
 
 "use strict";
@@ -4386,7 +4420,7 @@ exports.getAzCliHelper = getAzCliHelper;
 // Licensed under the MIT License.
 const exec_1 = __nccwpck_require__(1514);
 const core = __importStar(__nccwpck_require__(2186));
-const utils_1 = __nccwpck_require__(239);
+const utils_1 = __nccwpck_require__(5712);
 const io_1 = __nccwpck_require__(7436);
 class AzCliHelper {
     constructor(azPath) {
@@ -4406,18 +4440,18 @@ function getAzCliHelper() {
 }
 function setSubscriptionContext(azPath, subscriptionId) {
     return __awaiter(this, void 0, void 0, function* () {
-        yield callAzCli(azPath, `account set --subscription ${subscriptionId}`, {
+        yield callAzCli(azPath, ["account", "set", "--subscription", subscriptionId], {
             silent: true,
         });
     });
 }
 function resourceGroupExists(azPath, resourceGroupName) {
     return __awaiter(this, void 0, void 0, function* () {
-        const exitCode = yield callAzCli(azPath, `group show --resource-group ${resourceGroupName}`, { silent: true, ignoreReturnCode: true });
+        const exitCode = yield callAzCli(azPath, ["group", "show", "--resource-group", resourceGroupName], { silent: true, ignoreReturnCode: true });
         return exitCode === 0;
     });
 }
-function deploy(azPath, command, maskedOutputs, failOnStdErr) {
+function deploy(azPath, args, maskedOutputs, failOnStdErr) {
     return __awaiter(this, void 0, void 0, function* () {
         let hasStdErr = false;
         let stdOut = "";
@@ -4441,7 +4475,7 @@ function deploy(azPath, command, maskedOutputs, failOnStdErr) {
                 },
             },
         };
-        const exitCode = yield callAzCli(azPath, command, options);
+        const exitCode = yield callAzCli(azPath, args, options);
         if (exitCode != 0) {
             throw new Error("Deployment failed.");
         }
@@ -4454,7 +4488,7 @@ function deploy(azPath, command, maskedOutputs, failOnStdErr) {
         return (0, utils_1.getDeploymentResult)(stdOut, maskedOutputs);
     });
 }
-function validate(azPath, command, failOnNonZeroExit) {
+function validate(azPath, args, failOnNonZeroExit) {
     return __awaiter(this, void 0, void 0, function* () {
         const options = {
             silent: true,
@@ -4465,7 +4499,7 @@ function validate(azPath, command, failOnNonZeroExit) {
                 },
             },
         };
-        const exitCode = yield callAzCli(azPath, command, options);
+        const exitCode = yield callAzCli(azPath, args, options);
         if (failOnNonZeroExit && exitCode != 0) {
             throw new Error("Template validation failed.");
         }
@@ -4474,16 +4508,29 @@ function validate(azPath, command, failOnNonZeroExit) {
         }
     });
 }
-function callAzCli(azPath, command, options) {
+function hasControlCharacters(value) {
+    for (let i = 0; i < value.length; i++) {
+        const code = value.charCodeAt(i);
+        if (code < 0x20 || code === 0x7f) {
+            return true;
+        }
+    }
+    return false;
+}
+function callAzCli(azPath, args, options) {
     return __awaiter(this, void 0, void 0, function* () {
-        return yield (0, exec_1.exec)(`"${azPath}" ${command}`, [], options);
+        if (args.some(hasControlCharacters)) {
+            throw new Error("Invalid control character in Azure CLI arguments.");
+        }
+        const executable = /\s/.test(azPath) ? `"${azPath}"` : azPath;
+        return yield (0, exec_1.exec)(executable, args, options);
     });
 }
-
+//# sourceMappingURL=azhelper.js.map
 
 /***/ }),
 
-/***/ 239:
+/***/ 5712:
 /***/ ((__unused_webpack_module, exports, __nccwpck_require__) => {
 
 "use strict";
@@ -4494,6 +4541,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.getDeploymentResult = getDeploymentResult;
 exports.registerSecretValue = registerSecretValue;
 exports.joinCliArguments = joinCliArguments;
+exports.splitCliArguments = splitCliArguments;
 const core_1 = __nccwpck_require__(2186);
 function getDeploymentResult(commandOutput, maskedOutputs) {
     // parse the result and save the outputs
@@ -4503,7 +4551,8 @@ function getDeploymentResult(commandOutput, maskedOutputs) {
         (0, core_1.debug)("registering secrets for keys: " + maskedOutputs);
         for (const key in parsed.properties.outputs) {
             const maskedValue = parsed.properties.outputs[key].value;
-            if (maskedOutputs && maskedOutputs.some(maskedKey => maskedKey === key)) {
+            if (maskedOutputs &&
+                maskedOutputs.some((maskedKey) => maskedKey === key)) {
                 registerSecretValue(maskedValue);
                 (0, core_1.debug)("registered output value as secret for key: " + key);
             }
@@ -4536,7 +4585,49 @@ function registerSecretValue(value) {
 function joinCliArguments(...args) {
     return args.filter(Boolean).join(" ");
 }
-
+function splitCliArguments(input) {
+    const args = [];
+    let current = "";
+    let quote = "";
+    let hasToken = false;
+    for (let i = 0; i < input.length; i++) {
+        const ch = input[i];
+        if (quote) {
+            if (ch === quote) {
+                quote = "";
+            }
+            else if (ch === "\\" && input[i + 1] === quote) {
+                current += input[++i];
+            }
+            else {
+                current += ch;
+            }
+        }
+        else if (ch === '"' || ch === "'") {
+            quote = ch;
+            hasToken = true;
+        }
+        else if (/\s/.test(ch)) {
+            if (hasToken) {
+                args.push(current);
+                current = "";
+                hasToken = false;
+            }
+        }
+        else {
+            current += ch;
+            hasToken = true;
+        }
+    }
+    if (quote) {
+        throw new Error("Unclosed quote in CLI arguments.");
+    }
+    if (hasToken) {
+        args.push(current);
+    }
+    return args;
+}
+//# sourceMappingURL=utils.js.map
 
 /***/ }),
 
@@ -4699,7 +4790,7 @@ var exports = __webpack_exports__;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
-const main_1 = __nccwpck_require__(399);
+const main_1 = __nccwpck_require__(1713);
 (0, main_1.main)();
 
 })();

@@ -1,7 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 import * as core from "@actions/core";
-import { DeploymentResult, joinCliArguments } from "../utils/utils";
+import { DeploymentResult, splitCliArguments } from "../utils/utils";
 import { AzCliHelper } from "../utils/azhelper";
 
 export async function deployResourceGroupScope(
@@ -27,29 +27,38 @@ export async function deployResourceGroupScope(
   }
 
   // create the parameter list
-  const validateParameters = joinCliArguments(
-    resourceGroupName ? `--resource-group ${resourceGroupName}` : undefined,
-    template
-      ? template.startsWith("http")
-        ? `--template-uri ${template}`
-        : `--template-file ${template}`
-      : undefined,
+  const validateParameters: string[] = ["--resource-group", resourceGroupName];
+  if (template) {
+    validateParameters.push(
+      template.startsWith("http") ? "--template-uri" : "--template-file",
+      template,
+    );
+  }
+  validateParameters.push(
+    "--mode",
     deploymentMode && deploymentMode != "validate"
-      ? `--mode ${deploymentMode}`
-      : "--mode Incremental",
-    deploymentName ? `--name "${deploymentName}"` : undefined,
-    parameters ? `--parameters ${parameters}` : undefined,
+      ? deploymentMode
+      : "Incremental",
   );
+  if (deploymentName) {
+    validateParameters.push("--name", deploymentName);
+  }
+  if (parameters) {
+    const parsedParameters = splitCliArguments(parameters);
+    if (parsedParameters.length > 0) {
+      validateParameters.push("--parameters", ...parsedParameters);
+    }
+  }
 
-  let azDeployParameters = validateParameters;
+  const azDeployParameters = [...validateParameters];
   if (additionalArguments) {
-    azDeployParameters += ` ${additionalArguments}`;
+    azDeployParameters.push(...splitCliArguments(additionalArguments));
   }
 
   // validate the deployment
   core.info("Validating template...");
   await azCli.validate(
-    `deployment group validate ${validateParameters} -o json`,
+    ["deployment", "group", "validate", ...validateParameters, "-o", "json"],
     deploymentMode === "validate",
   );
 
@@ -57,7 +66,7 @@ export async function deployResourceGroupScope(
     // execute the deployment
     core.info("Creating deployment...");
     return await azCli.deploy(
-      `deployment group create ${azDeployParameters} -o json`,
+      ["deployment", "group", "create", ...azDeployParameters, "-o", "json"],
       maskedOutputs,
       failOnStdErr,
     );
